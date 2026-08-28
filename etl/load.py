@@ -37,23 +37,31 @@ def load_csv(data: dict):
         writer.writerow(data)
 
 def load_postgres(data: dict):
-    host = os.environ.get("POSTGRES_HOST", "db")
-    port = os.environ.get("POSTGRES_PORT", "5432")
-    dbname = os.environ.get("POSTGRES_DB", "crypto")
-    user = os.environ.get("POSTGRES_USER", "postgres")
-    password = os.environ.get("POSTGRES_PASSWORD")
+    # Check if a full connection string was provided (e.g., by Neon)
+    database_url = os.environ.get("DATABASE_URL")
     
-    if not password:
-        raise ValueError("POSTGRES_PASSWORD environment variable is required for Postgres output.")
+    if database_url:
+        # Use connection string directly
+        conn = psycopg2.connect(dsn=database_url)
+    else:
+        # Fall back to individual variables
+        host = os.environ.get("POSTGRES_HOST", "db")
+        port = os.environ.get("POSTGRES_PORT", "5432")
+        dbname = os.environ.get("POSTGRES_DB", "crypto")
+        user = os.environ.get("POSTGRES_USER", "postgres")
+        password = os.environ.get("POSTGRES_PASSWORD")
+        
+        if not password:
+            raise ValueError("POSTGRES_PASSWORD or DATABASE_URL environment variable is required for Postgres output.")
 
-    # Connect to PostgreSQL (local container or Neon!)
-    conn = psycopg2.connect(
-        host=host,
-        port=port,
-        dbname=dbname,
-        user=user,
-        password=password
-    )
+        conn = psycopg2.connect(
+            host=host,
+            port=port,
+            dbname=dbname,
+            user=user,
+            password=password
+        )
+        
     conn.autocommit = True
     cursor = conn.cursor()
 
